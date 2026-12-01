@@ -81,10 +81,20 @@ export interface AllocationResult {
 
 ## IndexedDB
 
-- Database `finance-fe`, version 1, table `appState`, key `current`.
+- Database `finance-fe`, version 2, table `appState`, key `current`.
 - Value: one row `{ version: "v0", salary: number | null, budgets: Budget[] }`. `salary` is `null` until the user sets one; the import and export file always has a number.
 - No row means empty state. A row that fails validation also reads as empty and stays until the next write replaces it.
 - Every store action writes the whole row. Two tabs: the last write wins.
+- Version 2 adds two tables for the optional back-end, both with key `current`: `session` holds `{ token, email }` while logged in, and `sync` holds `{ localUpdatedAt, serverUpdatedAt }`.
+
+## Back-end sync
+
+- Sync moves the whole `AppState`, never single fields. The last write wins.
+- While logged in, each store action sends the whole state with `PUT /app-state`. Nothing is sent while `salary` is `null`, since the API needs a number.
+- On start and after login, `GET /app-state` loads the server copy. When its `updatedAt` is newer than the last local change, it replaces the local state; otherwise the local state is sent.
+- "Newer" compares the server time with the browser clock at the last local change, so a device with a wrong clock can lose to an older write.
+- A failed call keeps the local data. A refused token logs out on this browser only.
+- The back-end checks a saved `AppState` with the same rules as an import. Its API is in the finance-be `README.md`.
 
 ## JSON import/export format
 
