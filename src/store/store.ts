@@ -26,10 +26,24 @@ export const configureStorage = (port: StoragePort) => {
   storage = port;
 };
 
+let onLocalChange: () => void = () => undefined;
+
+export const configureLocalChange = (listener: () => void) => {
+  onLocalChange = listener;
+};
+
+export interface BackendState {
+  email: string | null;
+  unreachable: boolean;
+  lastSyncAt: string | null;
+}
+
 interface State {
   salary: number | null;
   budgets: Budget[];
   toast: string | null;
+  backend: BackendState;
+  setBackend: (backend: Partial<BackendState>) => void;
   setSalary: (salary: number) => void;
   addBudget: (budget: Budget) => void;
   updateBudget: (budget: Budget) => void;
@@ -49,12 +63,17 @@ export const useFinanceStore = create<State>()((set, get) => {
     storage.persist({ version: SCHEMA_VERSION, salary, budgets }).catch(() => {
       set({ toast: storageFailedMessage() });
     });
+    onLocalChange();
   };
 
   return {
     salary: null,
     budgets: [],
     toast: null,
+    backend: { email: null, unreachable: false, lastSyncAt: null },
+    setBackend: (backend) => {
+      set((state) => ({ backend: { ...state.backend, ...backend } }));
+    },
     setSalary: (salary) => {
       set({ salary });
       saveCurrent();
@@ -106,6 +125,8 @@ export const useFinanceStore = create<State>()((set, get) => {
       set({ salary, budgets });
       if (changedDuringWrite) {
         saveCurrent();
+      } else {
+        onLocalChange();
       }
       return true;
     },
