@@ -13,6 +13,6 @@ export async function resetPersistence(): Promise<void> {
   if (!db.isOpen()) {
     await db.open();
   }
-  await db.appState.clear();
+  await Promise.all([db.appState.clear(), db.session.clear(), db.sync.clear()]);
   useFinanceStore.setState({ salary: null, budgets: [], toast: null });
 }
