@@ -103,7 +103,7 @@ async function call<T>({
 export function signUp(email: string, password: string) {
   return call({
     method: 'POST',
-    path: '/accounts',
+    path: '/auth/sign-up',
     schema: noBody,
     body: { email, password },
   });
@@ -112,20 +112,20 @@ export function signUp(email: string, password: string) {
 export function logIn(email: string, password: string) {
   return call({
     method: 'POST',
-    path: '/sessions',
+    path: '/auth/login',
     schema: tokenSchema,
     body: { email, password },
   });
 }
 
 export function logOut(token: string) {
-  return call({ method: 'DELETE', path: '/sessions', schema: noBody, token });
+  return call({ method: 'POST', path: '/auth/logout', schema: noBody, token });
 }
 
 export function getCurrentSession(token: string) {
   return call({
     method: 'GET',
-    path: '/sessions/current',
+    path: '/auth/me',
     schema: sessionSchema,
     token,
   });

@@ -73,7 +73,7 @@ describe('api client with VITE_API_URL set', () => {
     const result = await signUp('ana@example.com', 'correct horse');
     expect(result).toEqual({ ok: true, data: undefined });
     expect(sent()).toMatchObject({
-      url: `${API}/accounts`,
+      url: `${API}/auth/sign-up`,
       method: 'POST',
       body: { email: 'ana@example.com', password: 'correct horse' },
     });
@@ -93,7 +93,7 @@ describe('api client with VITE_API_URL set', () => {
       ok: true,
       data: { token: 'tok' },
     });
-    expect(sent()).toMatchObject({ url: `${API}/sessions`, method: 'POST' });
+    expect(sent()).toMatchObject({ url: `${API}/auth/login`, method: 'POST' });
   });
 
   it('logIn maps an unconfirmed account to forbidden', async () => {
@@ -116,8 +116,8 @@ describe('api client with VITE_API_URL set', () => {
     reply(204);
     expect(await logOut('tok')).toEqual({ ok: true, data: undefined });
     expect(sent()).toMatchObject({
-      url: `${API}/sessions`,
-      method: 'DELETE',
+      url: `${API}/auth/logout`,
+      method: 'POST',
       authorization: 'Bearer tok',
     });
   });
@@ -129,7 +129,7 @@ describe('api client with VITE_API_URL set', () => {
       data: { userId: 7 },
     });
     expect(sent()).toMatchObject({
-      url: `${API}/sessions/current`,
+      url: `${API}/auth/me`,
       authorization: 'Bearer tok',
     });
   });
