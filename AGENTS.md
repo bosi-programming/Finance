@@ -4,7 +4,7 @@
 
 ## Project
 
-- Local-first budget-based finance app. It works alone in the browser; an optional back-end (`../finance-be`) adds an account, sync across devices and MCP access when the build sets `VITE_API_URL`.
+- Local-first budget-based finance app. It works alone in the browser; an optional back-end (`../finance-be-ts`) adds an account, sync across devices and MCP access when the build sets `VITE_API_URL`.
 - User creates budgets with fixed dollar amounts or percentages.
 - Salary input -> subtract fixed budgets -> distribute remaining across percentage budgets.
 - If percentage budgets sum to >100 -> show error.

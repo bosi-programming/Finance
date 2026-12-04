@@ -94,7 +94,7 @@ export interface AllocationResult {
 - On start and after login, `GET /app-state` loads the server copy. When its `updatedAt` is newer than the last local change, it replaces the local state; otherwise the local state is sent.
 - "Newer" compares the server time with the browser clock at the last local change, so a device with a wrong clock can lose to an older write.
 - A failed call keeps the local data. A refused token logs out on this browser only.
-- The back-end checks a saved `AppState` with the same rules as an import. Its API is in the finance-be `README.md`.
+- The back-end checks a saved `AppState` with the same rules as an import. Its API is in the finance-be-ts `README.md`.
 
 ## JSON import/export format
 
