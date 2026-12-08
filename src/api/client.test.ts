@@ -87,6 +87,14 @@ describe('api client with VITE_API_URL set', () => {
     });
   });
 
+  it('signUp maps a validation error to invalid', async () => {
+    reply(400, { message: ['email must be an email'] });
+    expect(await signUp('not-an-email', 'correct horse')).toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+  });
+
   it('logIn posts the credentials to /auth/login and parses the token', async () => {
     reply(200, { token: 'tok' });
     expect(await logIn('ana@example.com', 'correct horse')).toEqual({
