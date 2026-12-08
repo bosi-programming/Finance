@@ -68,12 +68,12 @@ describe('api client with VITE_API_URL set', () => {
     expect(isApiEnabled()).toBe(true);
   });
 
-  it('signUp posts the credentials', async () => {
+  it('signUp posts the credentials to /auth/sign-up', async () => {
     reply(201);
     const result = await signUp('ana@example.com', 'correct horse');
     expect(result).toEqual({ ok: true, data: undefined });
     expect(sent()).toMatchObject({
-      url: `${API}/accounts`,
+      url: `${API}/auth/sign-up`,
       method: 'POST',
       body: { email: 'ana@example.com', password: 'correct horse' },
     });
@@ -87,13 +87,17 @@ describe('api client with VITE_API_URL set', () => {
     });
   });
 
-  it('logIn parses the token', async () => {
-    reply(201, { token: 'tok' });
+  it('logIn posts the credentials to /auth/login and parses the token', async () => {
+    reply(200, { token: 'tok' });
     expect(await logIn('ana@example.com', 'correct horse')).toEqual({
       ok: true,
       data: { token: 'tok' },
     });
-    expect(sent()).toMatchObject({ url: `${API}/sessions`, method: 'POST' });
+    expect(sent()).toMatchObject({
+      url: `${API}/auth/login`,
+      method: 'POST',
+      body: { email: 'ana@example.com', password: 'correct horse' },
+    });
   });
 
   it('logIn maps an unconfirmed account to forbidden', async () => {
@@ -104,32 +108,41 @@ describe('api client with VITE_API_URL set', () => {
     });
   });
 
+  it('logIn maps a wrong password to unauthorized', async () => {
+    reply(401, { error: 'wrong email or password' });
+    expect(await logIn('ana@example.com', 'wrong horse')).toEqual({
+      ok: false,
+      error: 'unauthorized',
+    });
+  });
+
   it('logIn refuses a response without a token', async () => {
-    reply(201, { nope: true });
+    reply(200, { nope: true });
     expect(await logIn('ana@example.com', 'correct horse')).toEqual({
       ok: false,
       error: 'badResponse',
     });
   });
 
-  it('logOut sends the bearer token', async () => {
+  it('logOut posts to /auth/logout with the bearer token', async () => {
     reply(204);
     expect(await logOut('tok')).toEqual({ ok: true, data: undefined });
     expect(sent()).toMatchObject({
-      url: `${API}/sessions`,
-      method: 'DELETE',
+      url: `${API}/auth/logout`,
+      method: 'POST',
       authorization: 'Bearer tok',
     });
   });
 
-  it('getCurrentSession sends the bearer token and parses the user id', async () => {
+  it('getCurrentSession gets /auth/me with the bearer token and parses the user id', async () => {
     reply(200, { userId: 7 });
     expect(await getCurrentSession('tok')).toEqual({
       ok: true,
       data: { userId: 7 },
     });
     expect(sent()).toMatchObject({
-      url: `${API}/sessions/current`,
+      url: `${API}/auth/me`,
+      method: 'GET',
       authorization: 'Bearer tok',
     });
   });
