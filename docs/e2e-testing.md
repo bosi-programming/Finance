@@ -27,7 +27,9 @@ One test, `user flow from salary to JSON round trip`, starting from empty Indexe
 
 - browser contexts A and B log in to one account through the real `POST /auth/login`, sent from the page;
 - A saves salary `5000` and adds a budget named `Synced <uuid>`, and its `PUT /app-state` answers 2xx;
-- B shows no such budget before A saves, then shows it on `/budgets` after a reload whose `GET /app-state` answers 2xx.
+- after A's salary `PUT`, B loads the salary and shows no such budget on `/budgets`; after A saves the budget, B shows it on `/budgets` after a reload whose `GET /app-state` answers 2xx.
+
+`e2e/read-api-account.spec.ts` checks `readApiAccount` with no browser: no account without `E2E_API_URL`, an error naming `E2E_API_EMAIL` and `E2E_API_PASSWORD` when either is missing, and the API URL without spaces or trailing slashes.
 
 Not covered here:
 
