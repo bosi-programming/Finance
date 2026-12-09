@@ -16,7 +16,6 @@ interface SessionTarget extends ApiAccount {
 
 const SALARY_HEADING = "What's your gross salary?";
 const APP_STATE_PATH = '/app-state';
-const NO_ANSWER = 0;
 const SESSION_STORE = {
   database: 'finance-fe',
   store: 'session',
@@ -60,8 +59,8 @@ export async function openSession(
   await appStateLoaded;
 }
 
-function assertLoggedIn(status: number): void {
-  if (status === NO_ANSWER) {
+function assertLoggedIn(status: number | null): void {
+  if (status === null) {
     throw new Error(
       'POST /auth/login got no answer: the API is down or its CORS_ORIGIN is not the front origin',
     );
@@ -71,7 +70,9 @@ function assertLoggedIn(status: number): void {
   }
 }
 
-async function startSessionInPage(target: SessionTarget): Promise<number> {
+async function startSessionInPage(
+  target: SessionTarget,
+): Promise<number | null> {
   function openDatabase(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(target.database);
@@ -113,7 +114,7 @@ async function startSessionInPage(target: SessionTarget): Promise<number> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email: target.email, password: target.password }),
   }).catch(() => null);
-  if (!response) return 0;
+  if (!response) return null;
   if (!response.ok) return response.status;
   const { token } = (await response.json()) as { token: string };
   await storeSession(token);
