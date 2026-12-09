@@ -20,8 +20,11 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm build && pnpm preview --port 4173 --strictPort',
+    env: process.env.E2E_API_URL
+      ? { VITE_API_URL: process.env.E2E_API_URL }
+      : {},
     url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !process.env.E2E_API_URL,
     timeout: 120_000,
   },
 });
