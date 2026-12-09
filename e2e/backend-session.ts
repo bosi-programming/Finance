@@ -46,7 +46,7 @@ export async function openSession(
   await page
     .getByRole('heading', { name: SALARY_HEADING, exact: true })
     .waitFor();
-  const status = await page.evaluate(logInAndStoreSession, {
+  const status = await page.evaluate(startSessionInPage, {
     ...account,
     ...SESSION_STORE,
   });
@@ -71,7 +71,43 @@ function assertLoggedIn(status: number): void {
   }
 }
 
-async function logInAndStoreSession(target: SessionTarget): Promise<number> {
+async function startSessionInPage(target: SessionTarget): Promise<number> {
+  function openDatabase(): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(target.database);
+      request.onsuccess = () => {
+        resolve(request.result);
+      };
+      request.onerror = () => {
+        reject(new Error(`could not open IndexedDB ${target.database}`));
+      };
+    });
+  }
+
+  function putSession(database: IDBDatabase, token: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(target.store, 'readwrite');
+      transaction
+        .objectStore(target.store)
+        .put({ token, email: target.email }, target.key);
+      transaction.oncomplete = () => {
+        resolve();
+      };
+      transaction.onabort = () => {
+        reject(new Error(`could not write the session to ${target.store}`));
+      };
+    });
+  }
+
+  async function storeSession(token: string): Promise<void> {
+    const database = await openDatabase();
+    try {
+      await putSession(database, token);
+    } finally {
+      database.close();
+    }
+  }
+
   const response = await fetch(`${target.apiUrl}/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -80,26 +116,6 @@ async function logInAndStoreSession(target: SessionTarget): Promise<number> {
   if (!response) return 0;
   if (!response.ok) return response.status;
   const { token } = (await response.json()) as { token: string };
-  await new Promise<void>((resolve, reject) => {
-    const request = indexedDB.open(target.database);
-    request.onerror = () => {
-      reject(new Error(`could not open IndexedDB ${target.database}`));
-    };
-    request.onsuccess = () => {
-      const database = request.result;
-      const transaction = database.transaction(target.store, 'readwrite');
-      transaction
-        .objectStore(target.store)
-        .put({ token, email: target.email }, target.key);
-      transaction.oncomplete = () => {
-        database.close();
-        resolve();
-      };
-      transaction.onabort = () => {
-        database.close();
-        reject(new Error(`could not write the session to ${target.store}`));
-      };
-    };
-  });
+  await storeSession(token);
   return response.status;
 }
