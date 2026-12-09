@@ -33,8 +33,26 @@ function waitForSavedBudget(page: Page, name: string): Promise<Response> {
   );
 }
 
+function waitForSavedState(page: Page): Promise<Response> {
+  return page.waitForResponse((response) => isAppState(response, 'PUT'));
+}
+
 function waitForLoadedState(page: Page): Promise<Response> {
   return page.waitForResponse((response) => isAppState(response, 'GET'));
+}
+
+async function openBudgetsAfterSync(page: Page): Promise<void> {
+  const loaded = waitForLoadedState(page);
+  await page.goto('/salary');
+  expect((await loaded).ok()).toBe(true);
+  await expect(
+    page.getByRole('heading', { name: 'Your gross salary', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Budgets', exact: true }).click();
+  await expect(page).toHaveURL(/\/budgets$/);
+  await expect(
+    page.getByRole('button', { name: 'Add budget', exact: true }),
+  ).toBeVisible();
 }
 
 test('a budget written by one browser appears in the other after reload', async ({
@@ -49,13 +67,18 @@ test('a budget written by one browser appears in the other after reload', async 
     const pageB = await contextB.newPage();
     await openSession(pageA, account);
     await openSession(pageB, account);
-    await expect(pageB.getByText(name, { exact: true })).toHaveCount(0);
 
+    const salarySaved = waitForSavedState(pageA);
     await pageA
       .getByRole('textbox', { name: 'Gross salary', exact: true })
       .fill('5000');
     await pageA.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(pageA).toHaveURL(/\/budgets$/);
+    expect((await salarySaved).ok()).toBe(true);
+
+    await openBudgetsAfterSync(pageB);
+    await expect(pageB.getByText(name, { exact: true })).toHaveCount(0);
+
     const saved = waitForSavedBudget(pageA, name);
     await addBudget(pageA, {
       name,
@@ -65,15 +88,7 @@ test('a budget written by one browser appears in the other after reload', async 
     });
     expect((await saved).ok()).toBe(true);
 
-    const loaded = waitForLoadedState(pageB);
-    await pageB.reload();
-    expect((await loaded).ok()).toBe(true);
-    await expect(
-      pageB.getByRole('heading', { name: 'Your gross salary', exact: true }),
-    ).toBeVisible();
-    await pageB.getByRole('link', { name: 'Budgets', exact: true }).click();
-    await expect(pageB).toHaveURL(/\/budgets$/);
-
+    await openBudgetsAfterSync(pageB);
     await expect(pageB.getByText(name, { exact: true })).toBeVisible();
   } finally {
     await contextA.close();
