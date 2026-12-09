@@ -66,8 +66,13 @@ test('a budget written by one browser appears in the other after reload', async 
     expect((await saved).ok()).toBe(true);
 
     const loaded = waitForLoadedState(pageB);
-    await pageB.goto('/budgets');
+    await pageB.reload();
     expect((await loaded).ok()).toBe(true);
+    await expect(
+      pageB.getByRole('heading', { name: 'Your gross salary', exact: true }),
+    ).toBeVisible();
+    await pageB.getByRole('link', { name: 'Budgets', exact: true }).click();
+    await expect(pageB).toHaveURL(/\/budgets$/);
 
     await expect(pageB.getByText(name, { exact: true })).toBeVisible();
   } finally {
